@@ -56,9 +56,12 @@ hot-reloads on save. The bar UI writes to this same place.
 | `showAddButton` | `true` | Show the trailing `+` for pinning apps |
 | `showRunningApps` | `true` | Also show open apps that are not pinned |
 
-> **Disabling the widget discards your pins.** Omarchy stores widget settings
-> inline on the bar layout entry, and disabling removes that entry. Copy the
-> `apps` array out first if you plan to disable and re-enable.
+> **Your pins survive taking the widget off the bar.** Omarchy deletes a
+> widget's settings when you drag it off the bar or disable it, so the taskbar
+> keeps its own copy of your pins. Add it back and they return:
+> `omarchy bar put io.github.joeyvigil.taskbar --section left`. The other
+> settings go back to their defaults. To clear your pins, unpin them or set
+> `apps` to `[]`.
 
 ## Remove
 
@@ -66,9 +69,18 @@ hot-reloads on save. The bar UI writes to this same place.
 omarchy plugin remove io.github.joeyvigil.taskbar
 ```
 
-This takes the pin list with it, for the same reason as above.
+Your pins are kept in `~/.local/state/omarchy-taskbar` in case you install it
+again. Delete that folder to remove them too.
 
 ## Changes
+
+**0.4.3** — Your pins now survive taking the taskbar off the bar. Omarchy
+deletes a widget's settings when you drag it off the bar or disable it, and
+dragging any icon far enough is all it takes, so one slip could lose every pin.
+The taskbar now keeps its own copy and puts your pins back when you add it
+again. Update with `omarchy plugin update io.github.joeyvigil.taskbar`, then run
+`omarchy restart shell`; the copy is made once the new version is running.
+Thanks to @jmr85 for reporting this.
 
 **0.4.2** — Icons show again instead of letters. Omarchy 4.0.3 also stopped
 handing bar widgets the shell's app library, which is what had been resolving
@@ -106,7 +118,7 @@ was, so repeated clicks keep landing on the icon.
 - [Advanced configuration](docs/configuration.md) — per-app overrides, custom
   launch commands, the command-line interface, and what to do when an icon
   never lights up.
-- [Development notes](docs/development.md) — layout of the code, and two
+- [Development notes](docs/development.md) — layout of the code, and three
   non-obvious things about the plugin host worth knowing before changing it.
 
 ## License

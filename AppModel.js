@@ -21,6 +21,11 @@ function toArray(value) {
   return out
 }
 
+// Whether a settings value is a list at all, duck-typed for the same reason.
+function isList(value) {
+  return value !== null && typeof value === "object" && typeof value.length === "number"
+}
+
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
@@ -364,4 +369,16 @@ function serialize(records) {
     out.push(!decorated && record.desktopId ? record.desktopId : object)
   }
   return out
+}
+
+// The pins held in a backup file's text, or [] when there is nothing usable in
+// it: no file yet, a damaged one, or something that is not a pin list at all.
+function parsePins(text) {
+  var parsed = null
+  try {
+    parsed = JSON.parse(String(text || ""))
+  } catch (e) {
+    return []
+  }
+  return Array.isArray(parsed) ? normalizeApps(parsed) : []
 }

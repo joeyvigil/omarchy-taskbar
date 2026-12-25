@@ -32,6 +32,11 @@ All of it sits inline on the widget's entry in `~/.config/omarchy/shell.json`:
 }
 ```
 
+Omarchy deletes that entry when the widget is dragged off the bar or disabled,
+so the pins are also copied to `~/.local/state/omarchy-taskbar/pins.json` (or
+under `$XDG_STATE_HOME`). The copy is only used when the entry has no `apps` key
+at all. Otherwise `shell.json` wins, and `"apps": []` means no pins.
+
 ## Running apps that are not pinned
 
 With `showRunningApps` on (the default), any open window no pinned entry claims

@@ -16,8 +16,9 @@ import "AppModel.js" as AppModel
 //
 // Pinning is done from the bar itself: the trailing + opens an app picker and
 // right-clicking an icon opens its actions. Both borrow the Omarchy menu's
-// dmenu mode rather than growing a second picker UI, and both persist through
-// `omarchy bar set`, so shell.json stays the single source of truth.
+// dmenu mode rather than growing a second picker UI, and both persist to the
+// widget's own shell.json entry. That entry is the source of truth; the copy
+// under "pin backup" is only read when the entry has no pin list.
 BarWidget {
   id: root
   moduleName: "io.github.joeyvigil.taskbar"
@@ -474,6 +475,52 @@ BarWidget {
     return outcome
   }
 
+  // -------------------------------------------------------------- pin backup
+
+  // Omarchy keeps a widget's settings on its bar layout entry and deletes that
+  // entry when the widget is dragged off the bar or disabled, so adding it back
+  // starts from a bare { id }. A copy of the pins is kept here to put back.
+  readonly property string pinBackupPath:
+    (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
+    + "/omarchy-taskbar/pins.json"
+
+  // The pins last read from or written to that file, null until it was read.
+  // Held here because FileView.text() lags behind its own setText().
+  property var savedPins: null
+
+  // Later, so restoring never writes the bar's config while the bar is still in
+  // the middle of handing this widget its settings.
+  onSettingsChanged: Qt.callLater(root.syncPinBackup)
+
+  function readPinBackup() {
+    root.savedPins = AppModel.parsePins(pinBackup.text())
+    root.syncPinBackup()
+  }
+
+  // Keep the copy in step with the stored pins, or restore it when the entry
+  // has no pin list.
+  //
+  // Only a list that is really there gets copied. An entry without one was just
+  // added back, and the bar can also hand out empty settings while it tears a
+  // widget down; recording either as "no pins" would wipe the copy at the one
+  // moment it is needed. Unpinning everything is not the same thing: that
+  // stores an explicit [], which is copied like any other list, so an emptied
+  // taskbar stays empty.
+  function syncPinBackup() {
+    // Without a bar the settings are only this widget's defaults, and say
+    // nothing about what is stored.
+    if (!root.bar || root.savedPins === null) return
+
+    var stored = root.settings ? root.settings.apps : null
+    if (AppModel.isList(stored)) {
+      root.savedPins = AppModel.normalizeApps(stored)
+      // A no-op when the file already says this.
+      pinBackup.setText(JSON.stringify(AppModel.serialize(root.savedPins), null, 2) + "\n")
+    } else if ((stored === undefined || stored === null) && root.savedPins.length > 0) {
+      root.mutateApps(function() { return root.savedPins })
+    }
+  }
+
   // ------------------------------------------------------------------ picker
 
   function runPicker(kind, context, prompt, options) {
@@ -652,6 +699,17 @@ BarWidget {
       onRead: function(line) { root.indexIconLine(line) }
     }
     onExited: root.finishIconScan()
+  }
+
+  FileView {
+    id: pinBackup
+    path: root.pinBackupPath
+    atomicWrites: true
+    printErrors: false // no file yet is the normal first run
+    // Later, not from inside the handler: FileView loses track of a write that
+    // starts while it is still announcing a load.
+    onLoaded: Qt.callLater(root.readPinBackup)
+    onLoadFailed: Qt.callLater(root.readPinBackup)
   }
 
   Process {

@@ -7,7 +7,7 @@ AppModel.js        entry normalization, window matching, list editing
 bin/taskbar-pick   shows a list in the Omarchy menu, prints the choice
 ```
 
-Two things worth knowing before changing this code:
+Three things worth knowing before changing this code:
 
 **Settings arrays are not `Array`s.** Values from `shell.json` round-trip
 through a QML `property var`, which stores JS arrays as `QVariantList`. What
@@ -26,6 +26,14 @@ scratch. The tidier `omarchy bar set <id> apps '[…]' --json` still cannot be
 used: it forwards through `qs ipc call`, which splits every argument on
 commas, so any array past one element arrives as extra positional arguments
 and the call is rejected.
+
+**A missing pin list is not an empty one.** The host deletes the widget's entry
+when it leaves the bar, adds it back as a bare `{ id }`, and can hand out empty
+settings while it tears a widget down. So `syncPinBackup` copies `apps` to the
+backup only when it is really there, and restores the backup when it is not.
+Treating "no list" as "no pins" would wipe the backup exactly when it is needed.
+Unpinning everything stores an explicit `[]`, which is copied like any other
+list.
 
 Files under `~/.config/omarchy/plugins/` hot-reload on save. If you develop from
 a checkout elsewhere and symlink it in, `inotify` won't see through the symlink
